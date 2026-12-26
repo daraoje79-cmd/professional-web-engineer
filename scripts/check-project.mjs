@@ -4,8 +4,30 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const root = process.argv[2] || ".";
+const args = process.argv.slice(2);
+if (args.includes("--help") || args.includes("-h")) {
+  console.log(`Usage: node check-project.mjs [project-root]
+
+Checks that core software engineering process artifacts exist in a web project:
+  - README.md, .gitignore, Git repository, .env.example (when .env is present)
+  - docs/brief.md, research.md, requirements.md, design.md, test-plan.md, deploy.md
+  - CHANGELOG.md, CI workflow, tests directory, robots.txt and sitemap sources
+  - Privacy, Terms, and Cookie pages, plus build/lint/test scripts in package.json
+
+Arguments:
+  project-root  Folder to inspect (default: current directory ".")
+
+Exit codes: 0 = all checks passed, 1 = missing items, 2 = invalid path`);
+  process.exit(0);
+}
+
+const root = args[0] || ".";
+if (!existsSync(root)) {
+  console.error(`Error: directory not found: ${root}`);
+  process.exit(2);
+}
 const has = (p) => existsSync(join(root, p));
+const SKIP_DIRS = new Set(["node_modules", ".git", ".next", "dist", "build", ".astro", ".nuxt", ".svelte-kit"]);
 const results = [];
 const check = (ok, label, hint) => results.push({ ok, label, hint });
 
@@ -29,7 +51,7 @@ for (const page of ["privacy", "terms", "cookie"]) {
   const found = ["src", "app", "pages", "public", "content"].some((d) => {
     if (!has(d)) return false;
     const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true }).some((e) =>
-      e.isDirectory() && e.name !== "node_modules" ? walk(join(dir, e.name)) : e.name.toLowerCase().includes(page));
+      e.isDirectory() && !SKIP_DIRS.has(e.name) ? walk(join(dir, e.name)) : e.name.toLowerCase().includes(page));
     return walk(d);
   });
   check(found, `${page} page`, "Legal pages are required");
@@ -47,4 +69,4 @@ for (const r of results) {
   if (!r.ok) failed++;
 }
 console.log(`\n${results.length - failed}/${results.length} process checks passed`);
-process.exit(failed ? 1 : 0);
+process.exitCode = failed ? 1 : 0;

@@ -1,5 +1,6 @@
-# Starter CI workflow. Copy to .github/workflows/ci.yml and adjust scripts to your project.
+# Starter CI workflow. Copy to .github/workflows/ci.yml and adjust scripts and port to match your project.
 name: ci
+
 on:
   pull_request:
   push:
@@ -20,8 +21,16 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
-      # Serve the production build, then audit it
-      - run: |
+
+      # Fetch the audit scripts and verify both process artifacts and the running production build
+      - name: Run engineering process and site audits
+        run: |
+          git clone --depth 1 https://github.com/daraoje79-cmd/professional-web-engineer.git /tmp/pwe
+          node /tmp/pwe/scripts/check-project.mjs .
           npm run start &
-          npx wait-on http://localhost:3000
-          node professional-web-engineer/scripts/audit.mjs http://localhost:3000
+          SERVER_PID=$!
+          npx --yes wait-on http://localhost:3000 --timeout 30000
+          node /tmp/pwe/scripts/audit.mjs http://localhost:3000
+          AUDIT_EXIT=$?
+          kill $SERVER_PID 2>/dev/null || true
+          exit $AUDIT_EXIT
