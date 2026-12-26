@@ -1,5 +1,16 @@
 # Release checklist (tick only what you verified)
 
+## Process artifacts
+- [ ] `docs/requirements.md` approved by the user, IDs and acceptance criteria present
+- [ ] `docs/design.md` covers architecture, high-level, and detailed design
+- [ ] Traceability matrix links requirements to design, code, and tests
+- [ ] `docs/test-plan.md` complete, exit criteria met
+- [ ] All defects closed or explicitly deferred with the user's agreement
+- [ ] User acceptance signed off
+- [ ] Git history clean, Conventional Commits, `main` protected, CI green
+- [ ] Version tagged, `CHANGELOG.md` updated, rollback plan in `docs/deploy.md`
+- [ ] `node scripts/check-project.mjs .` passes
+
 ## Content and pages
 - [ ] Every page has its own clean URL
 - [ ] Custom domain live over HTTPS, one canonical host, redirects tested
